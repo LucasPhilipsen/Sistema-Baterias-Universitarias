@@ -1,0 +1,25 @@
+.panel { display: grid; gap: 24px; border: 1px solid var(--border); border-radius: var(--radius-cards); padding: 24px; background: var(--color-mist); min-width: 0; }
+.heading, .actions { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.heading { justify-content: space-between; }
+.panel h3, .panel h4, .panel p { margin: 0; overflow-wrap: anywhere; }
+.panel h4 { font-size: 20px; font-weight: 400; }
+.form, .field, .history { display: grid; gap: 16px; min-width: 0; }
+.field { gap: 8px; }
+.field label { font-size: 14px; }
+.field textarea { width: 100%; max-width: 100%; min-width: 0; resize: vertical; padding: 12px; min-height: 120px; border: 1px solid var(--color-lavender-border); border-radius: var(--radius-buttons); font: inherit; font-size: 16px; color: var(--text); background: var(--color-pure-white); }
+.field textarea[aria-invalid='true'] { border-color: var(--color-error); }
+.field small { font-size: 14px; color: var(--muted); }
+.field .error { color: var(--color-error); }
+.list { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+.record, .confirmation { padding: 24px; display: grid; gap: 16px; border: 1px solid var(--border); border-radius: var(--radius-cards); background: var(--color-pure-white); min-width: 0; }
+.reason { white-space: pre-wrap; overflow-wrap: anywhere; }
+.badge { font-size: 13px; padding: 4px 8px; border: 1px solid var(--color-lavender-border); border-radius: var(--radius-cards); color: var(--brand); }
+.details { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.details dt { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+.details dd { margin: 0; overflow-wrap: anywhere; }
+.panel button { max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .panel, .record, .confirmation { padding: 16px; }
+  .details { grid-template-columns: minmax(0, 1fr); }
+  .heading { align-items: start; }
+}

@@ -33,7 +33,9 @@ const authService = new AuthService({
   },
   senhas: new SenhaService(),
 });
-const services = process.env.CONFIRMACOES_E2E_POSTGRES === '1'
+const services = process.env.MANUTENCOES_E2E_POSTGRES === '1'
+  ? await (await import('./support/manutencoes-postgres.js')).postgresManutencoes()
+  : process.env.CONFIRMACOES_E2E_POSTGRES === '1'
   ? await (await import('./support/confirmacoes-postgres.js')).postgresConfirmacoes(process.env.CONFIRMACOES_E2E_BACKEND_ROOT)
   : process.env.DEMANDA_E2E_BACKEND_ROOT
   ? await (await import('./support/demanda-api.js')).externalDemandaApi(process.env.DEMANDA_E2E_BACKEND_ROOT)

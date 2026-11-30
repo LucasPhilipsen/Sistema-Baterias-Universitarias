@@ -59,7 +59,7 @@ export default function Demanda() {
               <option value="">Selecione um ensaio</option>
               {agenda.data.map(item => <option key={item.id} value={item.id}>{displayDate(item.inicioEm)} · {item.local}</option>)}
             </select>
-            <small id={`${selectId}-hint`}>Somente ensaios agendados. Horários em America/Sao_Paulo.</small>
+            <small id={`${selectId}-hint`}>Somente ensaios agendados.</small>
           </div>
           <Button onClick={() => setRevision(value => value + 1)} disabled={!ensaio || loading}>Atualizar comparação</Button>
         </div>}
@@ -68,7 +68,7 @@ export default function Demanda() {
       <div><h2 id="demanda-result-title">Comparação por tipo</h2><p className={styles.context}>{ensaio.local} · {displayDate(ensaio.inicioEm)}</p></div>
       {loading ? <Loading>Carregando comparação…</Loading> : current?.error ? <Message variant="error">{current.error}</Message>
         : current?.data && <>
-          <p className={styles.timestamp}>Estoque consultado em <time dateTime={current.data.calculadoEm}>{displayCalculatedAt(current.data.calculadoEm)}</time> (America/Sao_Paulo).</p>
+          <p className={styles.timestamp}>Estoque consultado em <time dateTime={current.data.calculadoEm}>{displayCalculatedAt(current.data.calculadoEm)}</time>.</p>
           {current.data.tipos.length === 0 ? <Message>Nenhum tipo de instrumento cadastrado para comparar.</Message> : <>
             {current.data.tipos.some(item => item.falta > 0)
               ? <Message title="Há instrumentos insuficientes">Confira os tipos destacados e as quantidades em falta.</Message>
