@@ -91,8 +91,8 @@ foreach ($arquivo in $arquivosBanco) {
 ```powershell
 Push-Location backend
 npm ci
-Copy-Item .env.example .env
-Copy-Item .env.test.example .env.test
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
+if (-not (Test-Path -LiteralPath .env.test)) { Copy-Item -LiteralPath .env.test.example -Destination .env.test }
 Pop-Location
 ```
 

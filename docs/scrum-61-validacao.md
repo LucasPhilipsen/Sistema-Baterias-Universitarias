@@ -8,6 +8,8 @@ Foi criado um cluster temporário e isolado a partir do zero. Nele, foram aplica
 
 O banco de demonstração resultou em 2 usuários, 2 ensaios, 2 tipos de instrumento, 2 unidades e 2 confirmações. A reaplicação do seed `002` não criou duplicatas; as contagens permaneceram iguais.
 
+Na revisão com PostgreSQL 18.3, as contagens permaneceram iguais após reaplicar o seed com o local de um ensaio alterado, com o tipo de Caixa já cadastrado em maiúsculas e em duas execuções simultâneas. O local editado foi preservado e o cenário com o tipo existente manteve as duas confirmações. Os comandos do README criaram os arquivos `.env` ausentes e preservaram os arquivos já configurados.
+
 ## API e interface
 
 - `GET /api/health`: `OK`, banco conectado.
