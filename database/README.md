@@ -49,6 +49,8 @@ Execute `001-criar-usuarios.sql` uma única vez por banco. O script cria a estru
 
 O carregamento dos dados iniciais é opcional e exclusivo para desenvolvimento e testes. Pode ser reaplicado: se o e-mail já existir, ele preserva a conta, inclusive nome, perfil e senha. Uma alteração na senha de demonstração exige atualização explícita da conta no ambiente de testes.
 
+Depois de aplicar as migrações necessárias, carregue também `database/seeds/002-dados-demonstracao.sql` para criar tipos e unidades fictícias, dois ensaios futuros e confirmações de participação para as contas acima. O script preserva os registros existentes e reconhece os ensaios fictícios mesmo após mudar o local ou a data. Mantenha as descrições originais dos ensaios se quiser reaplicar o seed, pois elas identificam os registros. Para recuperar o estado inicial exato, recrie um banco de desenvolvimento vazio, aplique as migrações e execute os dois seeds novamente. Use os dados de demonstração em ambiente local.
+
 ## Acessos fictícios
 
 | Perfil | E-mail | Senha de demonstração |
