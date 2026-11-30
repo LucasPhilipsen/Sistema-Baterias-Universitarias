@@ -26,7 +26,7 @@ Todas as rotas exigem sessão ativa e perfil `DIRETORIA`. As gravações exigem 
 | `POST /api/instrumentos/:instrumentoId/manutencoes` | `{ "motivo": "Trocar a pele" }` | `201` com `{ "manutencao": {...} }` |
 | `PUT /api/instrumentos/:instrumentoId/manutencoes/:manutencaoId/encerramento` | `{}` | `200` com `{ "manutencao": {...} }`. Repetir devolve o registro com a data original |
 
-O motivo deve ser uma string. Após aplicar `trim()`, valide o limite de caracteres Unicode e rejeite resultado vazio ou caractere nulo (`\u0000`). O servidor define identificadores, datas e situação.
+O motivo deve ser uma string. Após aplicar `trim()`, valide o limite de caracteres Unicode e rejeite texto vazio, composto apenas de espaços em branco Unicode ou com caractere nulo (`\u0000`). O servidor define identificadores, datas e situação.
 
 Exemplo de item em `manutencao` ou `manutencoes`:
 

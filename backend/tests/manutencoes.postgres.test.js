@@ -65,6 +65,9 @@ test('API de manutenção com PostgreSQL descartável', { skip: process.env.MANU
     assert.equal((await manutencaoAtiva(disponivel, 'POST', { motivo: 'Revisar' }, integrante)).dados.error.code, 'ACESSO_NEGADO');
     assert.equal((await manutencaoAtiva(emprestado)).dados.error.code, 'INSTRUMENTO_INDISPONIVEL');
     assert.equal((await manutencaoAtiva(disponivel, 'POST', { motivo: '   ' })).dados.error.code, 'DADOS_INVALIDOS');
+    const motivoEmBranco = await manutencaoAtiva(disponivel, 'POST', { motivo: '\u0085' });
+    assert.equal(motivoEmBranco.status, 400);
+    assert.equal(motivoEmBranco.dados.error.code, 'DADOS_INVALIDOS');
     assert.equal((await manutencaoAtiva(disponivel, 'POST', { motivo: 'x'.repeat(501) })).dados.error.code, 'DADOS_INVALIDOS');
     const aberta = await manutencaoAtiva(disponivel);
     assert.equal(aberta.status, 201);

@@ -1,7 +1,5 @@
-import { ErroAplicacao } from '../errors/ErroAplicacao.js';
-import { lerCorpo, lerFiltros, lerIdUrl } from '../validacao/entrada.js';
-
-const motivoInvalido = () => new ErroAplicacao(400, 'DADOS_INVALIDOS', 'Informe um motivo de 1 a 500 caracteres.');
+import { Manutencao } from '../entities/Manutencao.js';
+import { criarComDados, lerCorpo, lerFiltros, lerIdUrl } from '../validacao/entrada.js';
 
 export class ManutencaoService {
   constructor(manutencoes) {
@@ -18,9 +16,7 @@ export class ManutencaoService {
     const instrumentoId = lerIdUrl(instrumentoIdUrl);
     lerFiltros(query);
     const { motivo } = lerCorpo(corpo, ['motivo']);
-    if (typeof motivo !== 'string') throw motivoInvalido();
-    const normalizado = motivo.trim();
-    if (!normalizado || normalizado.includes('\u0000') || [...normalizado].length > 500) throw motivoInvalido();
+    const normalizado = criarComDados(() => Manutencao.normalizarMotivo(motivo));
     return this.manutencoes.abrir(instrumentoId, normalizado);
   }
 
