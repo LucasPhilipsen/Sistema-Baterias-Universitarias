@@ -1,4 +1,4 @@
-# Interface — acesso, sessão, ensaios, estoque, integrantes, empréstimos e demanda
+# Interface — acesso, sessão, ensaios, estoque, integrantes, empréstimos, manutenção e demanda
 
 JavaScript, React 19, Vite 8 e CSS Modules. Requer Node.js 24 LTS e npm.
 
@@ -358,6 +358,79 @@ persistência em memória para conferir cadastros novos nos seletores. Esses tes
 não comprovam transações, isolamento do histórico no servidor ou persistência no
 PostgreSQL. O [registro da validação](../docs/scrum-46-validacao.md) descreve os
 resultados e os passos pendentes para a conferência conjunta com SCRUM-42 e SCRUM-50.
+
+## Manutenção de instrumentos — SCRUM-59
+
+Em `/instrumentos`, a diretoria abre **Manutenções** no card da unidade. O painel
+consulta a unidade e o histórico atuais. Unidades disponíveis permitem abrir
+manutenção com motivo obrigatório de 1 a 500 caracteres Unicode; a manutenção
+aberta permite encerrar depois de uma confirmação. O histórico preserva motivo,
+abertura, encerramento e situação, com datas em `America/Sao_Paulo`.
+
+O fluxo usa o [contrato da SCRUM-57](../docs/contrato-manutencoes.md) e a API real
+da SCRUM-58, já integrada à base desta entrega:
+
+| Operação | Requisição |
+| --- | --- |
+| Consultar histórico | `GET /api/instrumentos/:instrumentoId/manutencoes` |
+| Abrir manutenção | `POST /api/instrumentos/:instrumentoId/manutencoes` com somente `motivo` |
+| Encerrar manutenção | `PUT /api/instrumentos/:instrumentoId/manutencoes/:manutencaoId/encerramento` com `{}` |
+
+Todas as chamadas passam por `session.request()` e usam IDs retornados pela API.
+A interface confirma a resposta antes de anunciar sucesso e consulta novamente
+o histórico, a unidade e o resumo de estoque após operações e conflitos. O painel
+permanece aberto mesmo quando a unidade sai do filtro de disponíveis. Unidades
+emprestadas permitem consultar o histórico, sem abrir manutenção. Integrantes
+consultam o estoque, sem ações ou chamadas de manutenção.
+
+Há validação de motivo, carregamento, vazio, falha com nova consulta, mensagens
+de permissão, sessão e conflito e bloqueio dos controles durante o envio. Não há
+mudança otimista da situação nem identificadores ou datas de negócio fixos.
+
+Para conferir falhas simuladas e a regressão do estoque, instale dependências de
+`frontend/` e `backend/`. Em `frontend/`, com Chrome instalado:
+
+```powershell
+$env:PLAYWRIGHT_CHANNEL = 'chrome'
+$env:E2E_PORT = '5189'
+try {
+  npm run test:e2e -- manutencoes-errors.spec instrumentos-api instrumentos-errors
+} finally {
+  Remove-Item Env:PLAYWRIGHT_CHANNEL, Env:E2E_PORT
+}
+```
+
+Para a integração **com PostgreSQL real**, crie outro banco vazio e descartável
+com prefixo `bateria_frontend_manutencoes_test_`, configure a conexão no ambiente
+local e execute em `frontend/`:
+
+```powershell
+$env:NODE_ENV = 'test'
+$env:MANUTENCOES_E2E_POSTGRES = '1'
+$env:DB_HOST = '127.0.0.1'
+$env:DB_PORT = '5432'
+$env:DB_NAME = 'bateria_frontend_manutencoes_test_sua_execucao'
+$env:DB_USER = 'postgres'
+# Defina DB_PASSWORD conforme a instância descartável local.
+$env:PLAYWRIGHT_CHANNEL = 'chrome'
+$env:E2E_PORT = '5189'
+try {
+  npm run test:e2e -- manutencoes-api.spec
+} finally {
+  Remove-Item Env:MANUTENCOES_E2E_POSTGRES, Env:PLAYWRIGHT_CHANNEL, Env:E2E_PORT, Env:NODE_ENV
+}
+```
+
+O modo recusa banco fora do prefixo ou já preenchido, aplica os scripts `001` a
+`008` e as contas fictícias e inicia a aplicação real. Não use os outros modos
+PostgreSQL simultaneamente. A cada repetição, crie outro banco vazio. Os testes
+conferem SQL, estoque, demanda, histórico após recarga, idempotência e recusas
+reais de sessão e permissão; não interceptam respostas HTTP. Sem o opt-in, esses
+cenários são ignorados e não acessam PostgreSQL.
+
+Arquivos principais: `src/pages/ManutencoesUnidade.jsx`,
+`ManutencoesUnidade.module.css` e `manutencoes.js`, integrados a `Instrumentos.jsx`.
+Evidências e limites estão no [registro da SCRUM-59](../docs/scrum-59-validacao.md).
 
 ## Configuração e publicação
 
