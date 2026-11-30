@@ -5,6 +5,7 @@ import PageIntro from '../components/PageIntro.jsx';
 import { Button, FormField, Loading, Message } from '../components/ui.jsx';
 import { dateFields, displayDate, ensaioError, readEnsaio, validateForm } from './ensaios.js';
 import ParticipacaoEnsaio from './ParticipacaoEnsaio.jsx';
+import PresencasEnsaio from './PresencasEnsaio.jsx';
 import { readTipos } from './instrumentos.js';
 import { participacaoError } from './participacoes.js';
 import styles from './Ensaios.module.css';
@@ -24,14 +25,25 @@ export default function Ensaios() {
   const [success, setSuccess] = useState('');
   const [busy, setBusy] = useState(false);
   const [participationWrites, setParticipationWrites] = useState(new Set());
+  const [presenceWrites, setPresenceWrites] = useState(new Set());
+  const [presenceId, setPresenceId] = useState(null);
   const [tipos, setTipos] = useState({ loading: true, data: [], error: '' });
   const [tiposRevision, setTiposRevision] = useState(0);
-  const controlsBusy = busy || participationWrites.size > 0;
+  const controlsBusy = busy || participationWrites.size > 0 || presenceWrites.size > 0;
   const participationBusy = useCallback((id, pending) => setParticipationWrites(previous => {
     const next = new Set(previous);
     if (pending) next.add(id); else next.delete(id);
     return next;
   }), []);
+  const presenceBusy = useCallback((id, pending) => setPresenceWrites(previous => {
+    const next = new Set(previous);
+    if (pending) next.add(id); else next.delete(id);
+    return next;
+  }), []);
+  const presenceCancelled = useCallback(id => setList(previous => ({
+    ...previous, ensaios: previous.ensaios.map(item => item.id === id ? { ...item, situacao: 'CANCELADO' } : item),
+  })), []);
+  const presenceTrigger = useRef(null);
   const operation = useRef(null);
   const panel = useRef(null);
   const agenda = useRef(null);
@@ -74,8 +86,9 @@ export default function Ensaios() {
     if (editor && isDirector) panel.current?.focus();
   }, [editor, isDirector]);
   useEffect(() => {
-    if (!isDirector) { setEditor(null); setValues(emptyForm); }
+    if (!isDirector) { setEditor(null); setValues(emptyForm); setPresenceId(null); }
   }, [isDirector]);
+  useEffect(() => { setPresenceId(null); }, [filter, reload]);
 
   function open(mode, ensaio = null) {
     setSuccess(''); setFailure(''); setErrors({});
@@ -90,7 +103,7 @@ export default function Ensaios() {
 
   async function submit(event) {
     event.preventDefault();
-    if (operation.current || participationWrites.size || !isDirector || !editor) return;
+    if (operation.current || participationWrites.size || presenceWrites.size || !isDirector || !editor) return;
     setSuccess(''); setFailure('');
     const cancel = editor.mode === 'cancel';
     const { errors: validation, body } = cancel ? { errors: {}, body: {} } : validateForm(values);
@@ -189,6 +202,13 @@ export default function Ensaios() {
               <Button variant="secondary" disabled={controlsBusy} onClick={() => open('edit', ensaio)} aria-label={`Editar ensaio em ${ensaio.local}`}>Editar</Button>
               <Button variant="secondary" disabled={controlsBusy} onClick={() => open('cancel', ensaio)} aria-label={`Cancelar ensaio em ${ensaio.local}`}>Cancelar ensaio</Button>
             </div>}
+            {isDirector && <div className={styles.actions}>
+              <Button variant="secondary" disabled={controlsBusy} aria-label={`Consultar presença em ${ensaio.local}`}
+                aria-expanded={presenceId === ensaio.id} aria-controls={`presencas-${ensaio.id}`}
+                onClick={event => { presenceTrigger.current = event.currentTarget; setPresenceId(previous => previous === ensaio.id ? null : ensaio.id); }}>Lista de presença</Button>
+            </div>}
+            {isDirector && presenceId === ensaio.id && <PresencasEnsaio key={`${usuario.id}-${usuario.perfil}-${ensaio.id}`} ensaio={ensaio} disabled={controlsBusy} onBusyChange={presenceBusy} onCancelled={presenceCancelled}
+              onClose={() => { setPresenceId(null); requestAnimationFrame(() => presenceTrigger.current?.focus()); }} />}
             <ParticipacaoEnsaio key={`${usuario.id}-${ensaio.id}`} ensaio={ensaio} tipos={tipos} disabled={controlsBusy} onBusyChange={participationBusy} />
           </article>
         </li>)}</ul>}
