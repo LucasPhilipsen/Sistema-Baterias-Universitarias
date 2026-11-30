@@ -36,7 +36,7 @@ O teste `backend/tests/manutencao-validacao.postgres.test.js` aplica os scripts 
 | Disputa pela mesma unidade | 10 rodadas de cada par simultâneo: abertura e retirada (uma `201` e uma `409`), encerramento e retirada, devolução e abertura. Em todas, a situação da unidade bate com as manutenções abertas e os empréstimos ativos | Aprovado (30 disputas) |
 | Encerramento repetido | Dois encerramentos simultâneos respondem `200` com a mesma `encerradaEm`, e há um único registro | Aprovado |
 | Permissões | Integrante recebe `403 ACESSO_NEGADO` ao consultar, abrir e encerrar; sem sessão, `401`. Nada é alterado no banco | Aprovado |
-| Validação do motivo | Motivos com espaços Unicode, inclusive só U+0085, respondem `201` ou `400 DADOS_INVALIDOS`, sem erro interno, e a unidade continua `DISPONIVEL` após cada recusa | Aprovado após a correção do D1 |
+| Validação do motivo | Motivos compostos apenas de espaços Unicode, inclusive U+0085, retornam `400 DADOS_INVALIDOS` e mantêm a unidade disponível. Motivos com texto retornam `201`, e o valor gravado é conferido no banco | Aprovado após a correção do D1 |
 | Coerência final | Em todas as unidades: `DISPONIVEL` sem registros ativos, `EM_MANUTENCAO` com uma manutenção aberta e `EMPRESTADO` com um empréstimo ativo | Aprovado |
 
 ## Defeitos encontrados
@@ -48,8 +48,8 @@ O teste `backend/tests/manutencao-validacao.postgres.test.js` aplica os scripts 
 - **Observado antes da correção:** `500 ERRO_INTERNO`. O PostgreSQL registra a violação de `manutencoes_motivo_valido`.
 - **Causa:** o serviço valida com `trim()` do JavaScript, que não remove U+0085 (NEL). Já a restrição usa `motivo ~ '[^[:space:]]'`, e o PostgreSQL considera U+0085 um espaço. O motivo passa pela validação da API e é recusado pelo banco.
 - **Impacto:** baixo. A transação é revertida e a unidade continua `DISPONIVEL`, mas o contrato promete `400` com mensagem própria.
-- **Correção:** feita pelo Lucas no PR #29 (`20a8109`), já na `main`. `Manutencao.normalizarMotivo` passou a recusar texto composto só de espaços em branco Unicode, e o contrato foi atualizado. Esta validação não altera o código de manutenção.
-- **Revalidação:** na `main`, o cenário "motivos com espaços Unicode não geram erro interno" passou sem alterações no teste.
+- **Correção:** integrada no PR #29 pelo commit `20a8109`. `Manutencao.normalizarMotivo` passou a recusar texto composto só de espaços em branco Unicode, e o contrato foi atualizado.
+- **Revalidação:** o teste confirma `400 DADOS_INVALIDOS` para cada motivo em branco e `201` para os motivos com texto, com conferência do valor gravado no PostgreSQL.
 
 ## Como executar
 

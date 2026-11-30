@@ -247,23 +247,31 @@ test('validação de manutenção, empréstimos e disponibilidade (SCRUM-60)', {
     assert.equal((await encerrar(id, aberta.dados.manutencao.id)).status, 200);
   });
 
-  await t.test('motivos com espaços Unicode não geram erro interno', async () => {
-    // O contrato pede 400 DADOS_INVALIDOS para motivo vazio após aparar. Caracteres que o PostgreSQL
-    // considera espaço ([:space:]) mas o trim() do JavaScript não remove, como U+0085, chegam à
-    // restrição manutencoes_motivo_valido e não podem virar erro interno.
+  await t.test('motivos em branco Unicode são recusados e motivos com texto são gravados', async () => {
     const id = unidades['CAIXA-001'];
-    const errosInternos = [];
-    for (const motivo of [' Trocar pele ', '\tTrocar pele\n', '\u0085', '\u0085\u0085', ' \u0085 ', '\u0085Trocar pele\u0085', ' Trocar pele']) {
+    const casos = [
+      { motivo: '\u0085', esperado: null },
+      { motivo: '\u0085\u0085', esperado: null },
+      { motivo: ' \u0085 ', esperado: null },
+      { motivo: '\u00a0Trocar pele\u00a0', esperado: 'Trocar pele' },
+      { motivo: '\tTrocar pele\n', esperado: 'Trocar pele' },
+      { motivo: '\u0085Trocar pele\u0085', esperado: '\u0085Trocar pele\u0085' },
+      { motivo: '\u2028Trocar pele', esperado: 'Trocar pele' },
+    ];
+    for (const { motivo, esperado } of casos) {
       const resposta = await abrir(id, motivo);
-      if (![201, 400].includes(resposta.status)) errosInternos.push(`${JSON.stringify(motivo)} → ${resposta.status} ${resposta.dados?.error?.code}`);
-      if (resposta.status === 201) {
+      if (esperado === null) {
+        assert.equal(resposta.status, 400, JSON.stringify(resposta.dados));
+        assert.equal(resposta.dados.error.code, 'DADOS_INVALIDOS');
+      } else {
+        assert.equal(resposta.status, 201, JSON.stringify(resposta.dados));
+        assert.equal(resposta.dados.manutencao.motivo, esperado);
         const [registro] = await query('SELECT motivo FROM manutencoes WHERE id = $1', [resposta.dados.manutencao.id]);
-        assert.equal(registro.motivo, resposta.dados.manutencao.motivo);
+        assert.equal(registro.motivo, esperado);
         assert.equal((await encerrar(id, resposta.dados.manutencao.id)).status, 200);
       }
-      assert.equal(await situacao(id), 'DISPONIVEL', 'A falha reverte a transação inteira.');
+      assert.equal(await situacao(id), 'DISPONIVEL');
     }
-    assert.deepEqual(errosInternos, []);
   });
 
   await t.test('ao final, situação, manutenções e empréstimos continuam coerentes', async () => {
