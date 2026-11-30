@@ -48,9 +48,7 @@ docs/              documentação técnica das tecnologias
 CONTRIBUTING.md    organização do nosso trabalho
 ```
 
-As instruções para criar a tabela de usuários, carregar as contas fictícias e executar os testes da SCRUM-22 estão em [usuários e dados iniciais](database/README.md). A configuração e a execução do backend estão descritas abaixo.
-
-A tela de acesso da SCRUM-24 usa a API de autenticação e protege a navegação por perfil. Os comandos para executar o frontend, as contas de demonstração e os testes de navegador estão no [guia do frontend](frontend/README.md).
+Este guia prepara um ambiente local desde um banco vazio: instalação, configuração, migrações, dados de demonstração, execução da API e da interface e testes. O [guia do banco](database/README.md) detalha as migrações e os dados fictícios; o [guia do frontend](frontend/README.md) descreve a interface e os cenários de navegador.
 
 ## Obter o repositório
 
@@ -59,89 +57,122 @@ git clone https://github.com/LucasPhilipsen/Sistema-Baterias-Universitarias.git
 cd Sistema-Baterias-Universitarias
 ```
 
-## Configuração e execução do backend
+## Instalar, configurar e executar
 
-O contrato de login, sessão, saída e permissões para integrar a tela de acesso está em [autenticação — SCRUM-23](docs/autenticacao.md).
+Pré-requisitos: **Node.js 24 LTS**, **npm** e **PostgreSQL 18** com `psql` e `createdb` no `PATH`. Os comandos abaixo são para PowerShell, partindo da raiz do repositório. Eles criam o banco da aplicação; use outro nome se já tiver um banco de desenvolvimento.
 
-### Pré-requisitos
-- **Node.js 24 LTS** (conforme `.nvmrc`)
-- **PostgreSQL 18** rodando localmente
+### 1. Criar o banco e aplicar as migrações
 
-### 1. Criar o banco de dados
-No PostgreSQL, crie o banco da aplicação:
-```sql
-CREATE DATABASE bateria_db;
-```
-*(Opcional: para os testes com banco isolado, crie também `CREATE DATABASE bateria_test_db;`)*
-
-Após criar o banco, aplique os scripts `001` a `004`, nessa ordem, e as contas fictícias de desenvolvimento. Os scripts `005` a `008` acrescentam as tabelas de confirmações, empréstimos, presenças e manutenções, respectivamente. Os comandos estão no [guia do banco](database/README.md) e na [Wiki de execução local](https://github.com/LucasPhilipsen/Sistema-Baterias-Universitarias/wiki/Execucao-local).
-
-### 2. Instalar dependências
-Entre na pasta `backend/` e instale os pacotes:
-```sh
-cd backend
-npm install
-```
-
-### 3. Configurar variáveis de ambiente
-Copie o modelo de ambiente `.env.example` para `.env`:
-```sh
-cp .env.example .env
-```
-Edite o arquivo `.env` e configure o `DB_PASSWORD` com a senha do seu PostgreSQL local. As variáveis essenciais são validadas na inicialização do servidor.
-
-Para os testes, crie o `.env.test` a partir do exemplo:
-```sh
-cp .env.test.example .env.test
+```powershell
+createdb -h localhost -p 5432 -U postgres bateria_db
+if ($LASTEXITCODE -ne 0) { throw 'Falha ao criar bateria_db' }
+$arquivosBanco = @(
+  'database/001-criar-usuarios.sql',
+  'database/002-criar-sessoes.sql',
+  'database/003-criar-ensaios.sql',
+  'database/004-criar-instrumentos.sql',
+  'database/005-criar-confirmacoes.sql',
+  'database/006-criar-emprestimos.sql',
+  'database/007-criar-presencas.sql',
+  'database/008-criar-manutencoes.sql',
+  'database/seeds/001-usuarios-desenvolvimento.sql',
+  'database/seeds/002-dados-demonstracao.sql'
+)
+foreach ($arquivo in $arquivosBanco) {
+  psql -X -h localhost -p 5432 -U postgres -d bateria_db -v ON_ERROR_STOP=1 -f $arquivo
+  if ($LASTEXITCODE -ne 0) { throw "Falha ao aplicar $arquivo" }
+}
 ```
 
-### 4. Executar o servidor
-Ainda dentro de `backend/`:
+`createdb` e `psql` pedem a senha do usuário PostgreSQL quando necessário. A migração `007` prepara a tabela de presença e a API correspondente está integrada na SCRUM-54. Não reaplique migrações em um banco que já as recebeu. Para os detalhes dos dados fictícios e dos bancos descartáveis de teste, consulte [database/README.md](database/README.md).
 
-- **Modo desenvolvimento** (com recarregamento automático e `--env-file=.env`):
-  ```sh
-  npm run dev
-  ```
-- **Modo padrão**:
-  ```sh
-  npm start
-  ```
-O servidor estará disponível em `http://localhost:3000`.
+### 2. Instalar dependências e configurar o backend
 
-### 5. Executar os testes
-Para rodar a suíte de testes com o executor de testes nativo do Node.js (`node:test` e `node:assert/strict`):
-```sh
+```powershell
+Push-Location backend
+npm ci
+Copy-Item .env.example .env
+Copy-Item .env.test.example .env.test
+Pop-Location
+```
+
+Edite `backend/.env` e troque `DB_PASSWORD` pela senha local do PostgreSQL. O exemplo aponta para `bateria_db`. `backend/.env.test` é uma configuração separada para testes; ajuste a senha e o banco descartável antes de ativar testes PostgreSQL. Os arquivos `.env` são locais e não devem ser commitados.
+
+### 3. Instalar dependências e iniciar a aplicação
+
+Em um terminal, inicie a API:
+
+```powershell
+Set-Location backend
+npm run dev
+```
+
+Em outro terminal, instale e inicie a interface:
+
+```powershell
+Set-Location frontend
+npm ci
+npm run dev
+```
+
+Abra o endereço mostrado pelo Vite (normalmente `http://localhost:5173`). O proxy encaminha `/api` para `http://localhost:3000`. Entre com uma das [contas fictícias](database/README.md#acessos-fictícios). Para confirmar a API e o banco, execute em outro terminal:
+
+```powershell
+Invoke-RestMethod http://localhost:3000/api/health
+```
+
+Para conferir o login pela API diretamente, sem a interface:
+
+```powershell
+$corpo = @{ email = 'integrante@bateria.example'; senha = 'IntegranteDemo!2026' } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/auth/login -ContentType 'application/json' -Body $corpo
+```
+
+### 4. Executar os testes
+
+Rode as suítes unitárias e HTTP em memória. Elas não alteram `bateria_db`:
+
+Na primeira execução do Playwright, instale o navegador Chromium uma vez:
+
+```powershell
+Push-Location frontend
+npx playwright install chromium
+Pop-Location
+```
+
+```powershell
+Set-Location backend
 npm test
+Set-Location ../frontend
+npm test
+npm run build
+npm run test:e2e
 ```
 
-### 6. Verificar a conexão e saúde da API
-Acesse a rota `GET http://localhost:3000/api/health` para checar se a API e a conexão com o PostgreSQL estão operacionais:
+Os testes de integração com PostgreSQL são opt-in e exigem um banco vazio, descartável, com o prefixo específico de cada suíte. Use os comandos e nomes indicados em [database/README.md](database/README.md) e no [guia do frontend](frontend/README.md); não aponte os testes para `bateria_db`. As suítes de navegador padrão simulam explicitamente o que não integra um teste PostgreSQL e não substituem a conferência com serviços reais.
 
-- **Banco conectado (200 OK):**
-  ```json
-  {
-    "status": "OK",
-    "message": "API operacional e conectada ao banco de dados.",
-    "timestamp": "2026-11-04T15:10:00.000Z",
-    "database": {
-      "status": "connected",
-      "timestamp": "2026-11-04T12:10:00.123-03"
-    }
-  }
-  ```
+### Conferir a API integrada com PostgreSQL
 
-- **Banco indisponível (503 Service Unavailable):**
-  ```json
-  {
-    "status": "DEGRADED",
-    "message": "API operacional, mas o banco de dados está inacessível.",
-    "timestamp": "2026-11-04T15:10:00.000Z",
-    "database": {
-      "status": "disconnected",
-      "error": "connect ECONNREFUSED 127.0.0.1:5432"
-    }
-  }
-  ```
+Crie um banco de teste vazio com nome dentro do prefixo protegido pela suíte:
+
+```powershell
+createdb -h localhost -p 5432 -U postgres bateria_fluxo_completo_test_local
+```
+
+O teste aplica as migrações `001` a `008` e as contas fictícias do zero. Configure `backend/.env.test` com a conexão local e execute:
+
+```powershell
+Set-Location backend
+$env:DB_NAME = 'bateria_fluxo_completo_test_local'
+$env:FLUXO_COMPLETO_PG_INTEGRATION = '1'
+try {
+  node --env-file-if-exists=.env.test --test tests/fluxo-completo.postgres.test.js
+} finally {
+  Remove-Item Env:DB_NAME, Env:FLUXO_COMPLETO_PG_INTEGRATION
+}
+```
+
+Essa suíte confere login, integrantes, ensaios, confirmações, demanda, estoque, empréstimos, manutenção e presença pelas rotas reais. Ela exige PostgreSQL 18, usa apenas o banco descartável com o prefixo indicado e recusa bancos que já contenham tabelas públicas. O relato da [SCRUM-62](docs/scrum-62-validacao.md) registra a execução integrada já realizada na `main`; os passos e resultados locais da SCRUM-61 estão em [docs/scrum-61-validacao.md](docs/scrum-61-validacao.md).
 
 ## Acompanhamento
 
