@@ -85,6 +85,65 @@ O backend da SCRUM-27 e os scripts `001`, `002` e `003` são necessários para
 usar a agenda. A disponibilidade deve ser conferida no ambiente de destino;
 a implementação da tela não substitui a preparação desse ambiente.
 
+## Lista de presença na agenda — SCRUM-55
+
+Em `/ensaios`, a diretoria abre **Lista de presença** no card do ensaio escolhido.
+A lista mostra todos os integrantes retornados pela API, inclusive quem não
+confirmou participação, distinguindo **Presente**, **Ausente** e **Sem marcação**.
+Há busca por nome e atualização da lista. Para registrar ou corrigir, escolha
+Presente ou Ausente na linha do integrante e use **Salvar presença**.
+
+O fluxo segue o [contrato da SCRUM-53](../docs/contrato-presencas.md):
+
+| Operação | Requisição |
+| --- | --- |
+| Consultar integrantes e marcações do ensaio | `GET /api/ensaios/:ensaioId/presencas`, sem parâmetros |
+| Registrar, corrigir ou repetir uma marcação | `PUT /api/ensaios/:ensaioId/presencas/:integranteId` com somente `presente`, booleano |
+
+As chamadas usam `session.request()`. IDs, nomes, marcações e datas vêm da API;
+não há valores de negócio fixos nem gravação otimista. A linha só muda depois
+de uma resposta válida que corresponda ao integrante e ao valor enviados.
+Datas aparecem em `America/Sao_Paulo`. **Sem marcação** permanece distinto de
+ausência; a interface não oferece remoção de marcação, pois não há essa operação
+no contrato.
+
+Integrantes continuam com a agenda e a própria participação, sem abrir a lista
+administrativa ou enviar requisições de presença. Ensaios cancelados permitem
+consultar o histórico, com controles de marcação ausentes. O conflito
+`ENSAIO_CANCELADO` atualiza a situação na agenda e mantém o bloqueio ao reabrir
+a lista. Presença e participação prevista têm fluxos independentes.
+
+Carregamento, lista vazia, validação, falha, sessão expirada e perda de perfil
+recebem tratamento. Durante um PUT, os controles da lista, da agenda e de
+participação ficam bloqueados. Se não for possível confirmar a gravação, use
+**Atualizar lista de presença** antes de fazer outra alteração.
+
+A base `2143107` contém o contrato e a migração `007-criar-presencas.sql`, mas
+ainda não registra as rotas da SCRUM-54. Sem essa API, a consulta informa
+indisponibilidade. A aplicação não inclui um backend de presença simulado.
+Para testar a interface pelo contrato, instale as dependências de `frontend/`
+e `backend/` e execute em `frontend/`, com Chrome instalado:
+
+```powershell
+$env:PLAYWRIGHT_CHANNEL = 'chrome'
+$env:E2E_PORT = '5185'
+try {
+  npm run test:e2e -- presencas.spec
+} finally {
+  Remove-Item Env:PLAYWRIGHT_CHANNEL, Env:E2E_PORT
+}
+```
+
+`presencas.spec.js` simula explicitamente respostas de presença e preserva
+autenticação e cookie reais com persistência em memória. As respostas de
+participação e a agenda também são simuladas nesses cenários. Isso não valida
+autorização, unicidade ou persistência de presença no PostgreSQL. A conferência
+completa aguarda SCRUM-54 e SCRUM-56, conforme o
+[registro da SCRUM-55](../docs/scrum-55-validacao.md).
+
+Arquivos principais: `src/pages/PresencasEnsaio.jsx`, `PresencasEnsaio.module.css`
+e `presencas.js`, integrados a `Ensaios.jsx`.
+
 ## Participação nos ensaios — SCRUM-45
 
 Cada card de `/ensaios` consulta e mostra **Minha participação**. Integrantes e diretoria

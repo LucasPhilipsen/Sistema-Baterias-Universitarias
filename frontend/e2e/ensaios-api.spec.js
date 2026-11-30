@@ -80,7 +80,9 @@ test('diretoria cadastra, edita e cancela com confirmação HTTP, nova consulta 
   expect(cancellation.status()).toBe(200);
   await expect(page.getByText('Ensaio cancelado. Ele permanece identificado na agenda.')).toBeVisible();
   await expect(card.getByText('Cancelado', { exact: true })).toBeVisible();
-  await expect(card.getByRole('button')).toHaveCount(0);
+  await expect(card.getByRole('button', { name: `Editar ensaio em ${editedName}`, exact: true })).toHaveCount(0);
+  await expect(card.getByRole('button', { name: `Cancelar ensaio em ${editedName}`, exact: true })).toHaveCount(0);
+  await expect(card.getByRole('button', { name: `Consultar presença em ${editedName}`, exact: true })).toBeVisible();
   await page.reload();
   await expect(card.getByText('Cancelado', { exact: true })).toBeVisible();
   const fetched = await page.request.get(`/api/ensaios/${ensaio.id}`);
