@@ -144,7 +144,7 @@ export default function Ensaios() {
         {editor.mode === 'cancel' ? <p>Cancelar o ensaio em <strong>{editor.ensaio.local}</strong>, {displayDate(editor.ensaio.inicioEm)}? O registro continuará na agenda e não poderá ser editado.</p> : <>
           <div className={styles.dateRow}>
             <FormField label="Data" name="data" type="date" required min="1970-01-01" max="9999-12-31" value={values.data} onChange={change} error={errors.data} disabled={controlsBusy} />
-            <FormField label="Horário" name="horario" type="time" required value={values.horario} onChange={change} hint="America/Sao_Paulo" disabled={controlsBusy} />
+            <FormField label="Horário" name="horario" type="time" required value={values.horario} onChange={change} disabled={controlsBusy} />
           </div>
           <FormField label="Local" name="local" required maxLength={160} value={values.local} onChange={change} error={errors.local} disabled={controlsBusy} />
           <div className={styles.descriptionField}>

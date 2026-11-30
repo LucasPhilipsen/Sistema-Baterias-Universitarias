@@ -35,7 +35,7 @@ export function toInstant(data, horario) {
     const fields = dateFields(instant);
     return fields.data === data && fields.horario === horario && new Date(instant).getUTCFullYear() <= 9999;
   }).sort((a, b) => a - b);
-  if (!candidates.length) throw new Error('Esse horário não existe em America/Sao_Paulo. Escolha outro horário.');
+  if (!candidates.length) throw new Error('Esse horário não existe. Escolha outro horário.');
   // Em uma hora histórica repetida, utiliza a primeira ocorrência.
   return new Date(candidates[0]).toISOString();
 }

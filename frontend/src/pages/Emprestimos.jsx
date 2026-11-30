@@ -142,7 +142,6 @@ export default function Emprestimos() {
         <h2 id="emprestimos-history-title" ref={heading} tabIndex={-1}>{director ? 'Histórico de empréstimos' : 'Meu histórico de empréstimos'}</h2>
         <Button variant="secondary" onClick={refresh} disabled={busy || loading}>Atualizar consultas</Button>
       </div>
-      <p className={styles.hint}>Datas e horários em America/Sao_Paulo.</p>
       {director && !creating && options.error && <Message variant="error">Não foi possível consultar integrantes e unidades disponíveis. Atualize as consultas para tentar novamente.</Message>}
       {history.loading ? <Loading>Carregando histórico…</Loading> : history.error ? <Message variant="error">{emprestimoError(history.error)}</Message>
         : records.length === 0 ? <Message>{director ? 'Nenhum empréstimo registrado.' : 'Você ainda não possui empréstimos registrados.'}</Message>
