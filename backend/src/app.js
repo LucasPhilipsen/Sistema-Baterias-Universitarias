@@ -9,6 +9,7 @@ import { integranteService as servicoIntegrantePadrao } from './config/integrant
 import { confirmacaoService as servicoConfirmacaoPadrao } from './config/confirmacoes.js';
 import { emprestimoService as servicoEmprestimoPadrao } from './config/emprestimos.js';
 import { manutencaoService as servicoManutencaoPadrao } from './config/manutencoes.js';
+import { presencaService as servicoPresencaPadrao } from './config/presencas.js';
 import { env } from './config/env.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createEnsaiosRouter } from './routes/ensaios.js';
@@ -18,6 +19,7 @@ import { createIntegrantesRouter } from './routes/integrantes.js';
 import { createConfirmacoesRouter } from './routes/confirmacoes.js';
 import { createEmprestimosRouter } from './routes/emprestimos.js';
 import { createManutencoesRouter } from './routes/manutencoes.js';
+import { createPresencasRouter } from './routes/presencas.js';
 
 export function createApp({
   authService = servicoPadrao,
@@ -28,6 +30,7 @@ export function createApp({
   confirmacaoService = servicoConfirmacaoPadrao,
   emprestimoService = servicoEmprestimoPadrao,
   manutencaoService = servicoManutencaoPadrao,
+  presencaService = servicoPresencaPadrao,
   cookieSeguro = env.nodeEnv === 'production',
   limiteTentativas = 20,
 } = {}) {
@@ -49,6 +52,7 @@ export function createApp({
     authService,
   }));
   app.use('/api/ensaios', createDemandaRouter({ authService, demandaService }));
+  app.use('/api/ensaios', createPresencasRouter({ authService, presencaService }));
   app.use('/api/integrantes', createIntegrantesRouter({ authService, integranteService }));
   app.use('/api/emprestimos', createEmprestimosRouter({ authService, emprestimoService }));
   app.use('/api', createManutencoesRouter({ authService, manutencaoService }));
